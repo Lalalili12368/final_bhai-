@@ -3,20 +3,16 @@ import '../bmi/bmi_page.dart';
 
 class HeightPage extends StatefulWidget {
   final String gender;
-  final double weight; // kg
+  final double weight;
 
-  const HeightPage({
-    super.key,
-    required this.gender,
-    required this.weight,
-  });
+  const HeightPage({super.key, required this.gender, required this.weight});
 
   @override
   State<HeightPage> createState() => _HeightPageState();
 }
 
 class _HeightPageState extends State<HeightPage> {
-  double height = 170; // cm
+  double height = 170;
   bool isCm = true;
 
   final Color bgColor = const Color(0xFF1E2328);
@@ -30,8 +26,17 @@ class _HeightPageState extends State<HeightPage> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              /// BACK ARROW → WEIGHT PAGE
+              Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+
+              const Spacer(),
 
               const Text(
                 "What's your height?",
@@ -44,7 +49,6 @@ class _HeightPageState extends State<HeightPage> {
 
               const SizedBox(height: 20),
 
-              /// FT / CM toggle
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -56,7 +60,6 @@ class _HeightPageState extends State<HeightPage> {
 
               const SizedBox(height: 40),
 
-              /// Height value
               Text(
                 isCm
                     ? '${height.toInt()} cm'
@@ -72,15 +75,13 @@ class _HeightPageState extends State<HeightPage> {
                 value: height,
                 min: 120,
                 max: 220,
-                divisions: 100,
                 activeColor: yellow,
                 inactiveColor: Colors.grey,
                 onChanged: (v) => setState(() => height = v),
               ),
 
-              const SizedBox(height: 50),
+              const SizedBox(height: 40),
 
-              /// NEXT BUTTON
               SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -104,7 +105,7 @@ class _HeightPageState extends State<HeightPage> {
                     );
                   },
                   child: const Text(
-                    'NEXT →',
+                    'CALCULATE BMI →',
                     style: TextStyle(
                       color: Colors.black,
                       fontSize: 16,
@@ -126,11 +127,7 @@ class _HeightPageState extends State<HeightPage> {
         backgroundColor: selected ? yellow : Colors.grey.shade800,
         foregroundColor: Colors.black,
       ),
-      onPressed: () {
-        setState(() {
-          isCm = text == 'Cm';
-        });
-      },
+      onPressed: () => setState(() => isCm = text == 'Cm'),
       child: Text(text),
     );
   }

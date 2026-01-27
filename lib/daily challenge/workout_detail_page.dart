@@ -19,14 +19,11 @@ class _WorkoutDetailPageState extends State<WorkoutDetailPage> {
   void initState() {
     super.initState();
 
-    // ✅ FIXED VIDEO PATH
-    _controller = VideoPlayerController.asset(
-      'assets/videos/${widget.workout.videoFile}',
-    )..initialize().then((_) {
-        setState(() {
-          isReady = true;
-        });
-      });
+    _controller =
+        VideoPlayerController.asset('assets/videos/${widget.workout.videoFile}')
+          ..initialize().then((_) {
+            setState(() => isReady = true);
+          });
   }
 
   @override
@@ -42,17 +39,27 @@ class _WorkoutDetailPageState extends State<WorkoutDetailPage> {
 
     return Scaffold(
       backgroundColor: bg,
+
+      /// ✅ BACK ARROW ADDED (LEFT)
       appBar: AppBar(
         backgroundColor: bg,
         elevation: 0,
-        title: Text(widget.workout.title),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          widget.workout.title,
+          style: const TextStyle(color: Colors.white),
+        ),
+        centerTitle: false, // keeps title aligned naturally
       ),
+
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             /// 🎥 VIDEO
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
@@ -63,15 +70,13 @@ class _WorkoutDetailPageState extends State<WorkoutDetailPage> {
                     )
                   : const SizedBox(
                       height: 200,
-                      child: Center(
-                        child: CircularProgressIndicator(),
-                      ),
+                      child: Center(child: CircularProgressIndicator()),
                     ),
             ),
 
             const SizedBox(height: 8),
 
-            /// ▶ PLAY / PAUSE (ONLY VIDEO)
+            /// ▶ PLAY / PAUSE
             Center(
               child: IconButton(
                 iconSize: 42,
@@ -116,7 +121,7 @@ class _WorkoutDetailPageState extends State<WorkoutDetailPage> {
 
             const SizedBox(height: 30),
 
-            /// 🟡 START WORKOUT → TIMER PAGE
+            /// 🟡 START WORKOUT
             SizedBox(
               width: double.infinity,
               height: 52,
@@ -131,8 +136,7 @@ class _WorkoutDetailPageState extends State<WorkoutDetailPage> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) =>
-                          WorkoutTimerPage(workout: widget.workout),
+                      builder: (_) => WorkoutTimerPage(workout: widget.workout),
                     ),
                   );
                 },

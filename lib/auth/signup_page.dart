@@ -17,6 +17,8 @@ class _SignupPageState extends State<SignupPage> {
 
   bool rememberMe = false;
   bool isLoading = false;
+  bool showPassword = false;
+  bool showConfirmPassword = false;
 
   final Color bgColor = const Color(0xFF1E2328);
   final Color yellow = const Color(0xFFF5C518);
@@ -25,16 +27,17 @@ class _SignupPageState extends State<SignupPage> {
     if (emailController.text.isEmpty ||
         passwordController.text.isEmpty ||
         confirmPasswordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("All fields are required")),
-      );
+      _showSnack("All fields are required");
+      return;
+    }
+
+    if (passwordController.text.length < 6) {
+      _showSnack("Password must be at least 6 characters");
       return;
     }
 
     if (passwordController.text != confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Passwords do not match")),
-      );
+      _showSnack("Passwords do not match");
       return;
     }
 
@@ -48,14 +51,9 @@ class _SignupPageState extends State<SignupPage> {
         password: passwordController.text.trim(),
       );
 
-      final user = res.user;
-      if (user == null) {
+      if (res.user == null) {
         throw const AuthException("Signup failed");
       }
-
-      // ⚠️ IMPORTANT
-      // user_profile insert এখানে করবো না
-      // database trigger এটা automatically করে
 
       if (!mounted) return;
 
@@ -64,14 +62,16 @@ class _SignupPageState extends State<SignupPage> {
         MaterialPageRoute(builder: (_) => const GenderPage()),
       );
     } on AuthException catch (e) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      _showSnack(e.message);
     } catch (e) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text("Signup error: $e")));
+      _showSnack("Signup error: $e");
     } finally {
       if (mounted) setState(() => isLoading = false);
     }
+  }
+
+  void _showSnack(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   @override
@@ -82,21 +82,15 @@ class _SignupPageState extends State<SignupPage> {
         child: Padding(
           padding: const EdgeInsets.all(22),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 40),
 
-              // ===== ICON =====
-              const Icon(
-                Icons.fitness_center,
-                size: 80,
-                color: Colors.indigo,
-              ),
+              const Icon(Icons.fitness_center, size: 80, color: Colors.indigo),
 
               const SizedBox(height: 16),
 
               Text(
-                "Sign Up",
+                "Create Account",
                 style: TextStyle(
                   color: yellow,
                   fontSize: 28,
@@ -106,33 +100,43 @@ class _SignupPageState extends State<SignupPage> {
 
               const SizedBox(height: 40),
 
-              // ===== EMAIL =====
               _label("Email Address"),
-              _inputField(emailController, false),
+              _inputField(
+                controller: emailController,
+                hint: "Enter your email",
+              ),
 
               const SizedBox(height: 18),
 
-              // ===== PASSWORD =====
               _label("Password"),
-              _inputField(passwordController, true),
+              _inputField(
+                controller: passwordController,
+                hint: "Minimum 6 characters",
+                isPassword: true,
+                showText: showPassword,
+                toggle: () => setState(() => showPassword = !showPassword),
+              ),
 
               const SizedBox(height: 18),
 
-              // ===== CONFIRM PASSWORD =====
               _label("Confirm Password"),
-              _inputField(confirmPasswordController, true),
+              _inputField(
+                controller: confirmPasswordController,
+                hint: "Re-enter your password",
+                isPassword: true,
+                showText: showConfirmPassword,
+                toggle: () =>
+                    setState(() => showConfirmPassword = !showConfirmPassword),
+              ),
 
               const SizedBox(height: 14),
 
-              // ===== REMEMBER ME =====
               Row(
                 children: [
                   Checkbox(
                     value: rememberMe,
                     activeColor: yellow,
-                    onChanged: (v) {
-                      setState(() => rememberMe = v ?? false);
-                    },
+                    onChanged: (v) => setState(() => rememberMe = v ?? false),
                   ),
                   const Text(
                     "Remember me",
@@ -143,7 +147,6 @@ class _SignupPageState extends State<SignupPage> {
 
               const SizedBox(height: 18),
 
-              // ===== SIGNUP BUTTON =====
               SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -156,9 +159,7 @@ class _SignupPageState extends State<SignupPage> {
                   ),
                   onPressed: isLoading ? null : signup,
                   child: isLoading
-                      ? const CircularProgressIndicator(
-                          color: Colors.black,
-                        )
+                      ? const CircularProgressIndicator(color: Colors.black)
                       : const Text(
                           "Sign Up",
                           style: TextStyle(
@@ -172,21 +173,18 @@ class _SignupPageState extends State<SignupPage> {
 
               const Spacer(),
 
-              // ===== SIGN IN =====
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Text(
-                    "Already have an Account? ",
+                    "Already have an account? ",
                     style: TextStyle(color: Colors.white70),
                   ),
                   GestureDetector(
                     onTap: () {
                       Navigator.pushReplacement(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => const LoginPage(),
-                        ),
+                        MaterialPageRoute(builder: (_) => const LoginPage()),
                       );
                     },
                     child: Text(
@@ -206,19 +204,22 @@ class _SignupPageState extends State<SignupPage> {
     );
   }
 
-  // ===== SMALL UI PARTS =====
+  // ===== UI HELPERS =====
 
   Widget _label(String text) {
     return Align(
       alignment: Alignment.centerLeft,
-      child: Text(
-        text,
-        style: const TextStyle(color: Colors.white70),
-      ),
+      child: Text(text, style: const TextStyle(color: Colors.white70)),
     );
   }
 
-  Widget _inputField(TextEditingController c, bool isPass) {
+  Widget _inputField({
+    required TextEditingController controller,
+    required String hint,
+    bool isPassword = false,
+    bool showText = false,
+    VoidCallback? toggle,
+  }) {
     return Container(
       margin: const EdgeInsets.only(top: 6),
       decoration: BoxDecoration(
@@ -226,12 +227,24 @@ class _SignupPageState extends State<SignupPage> {
         borderRadius: BorderRadius.circular(12),
       ),
       child: TextField(
-        controller: c,
-        obscureText: isPass,
-        decoration: const InputDecoration(
+        controller: controller,
+        obscureText: isPassword && !showText,
+        decoration: InputDecoration(
           border: InputBorder.none,
-          contentPadding:
-              EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 16,
+          ),
+          hintText: hint,
+          hintStyle: const TextStyle(color: Colors.black38),
+          suffixIcon: isPassword
+              ? IconButton(
+                  icon: Icon(
+                    showText ? Icons.visibility_off : Icons.visibility,
+                  ),
+                  onPressed: toggle,
+                )
+              : null,
         ),
       ),
     );

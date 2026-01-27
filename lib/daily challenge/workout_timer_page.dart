@@ -26,9 +26,8 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
     remainingSeconds = totalSeconds;
   }
 
-  // ▶ START / ⏸ PAUSE / ▶ RESUME
+  /// ▶ START / ⏸ PAUSE / ▶ RESUME
   void startOrPauseTimer() {
-    // START or RESUME
     if (!isRunning) {
       setState(() {
         isRunning = true;
@@ -38,20 +37,13 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
       timer = Timer.periodic(const Duration(seconds: 1), (t) {
         if (remainingSeconds <= 0) {
           t.cancel();
-          setState(() {
-            isRunning = false;
-          });
+          setState(() => isRunning = false);
           saveProgress();
           return;
         }
-
-        setState(() {
-          remainingSeconds--;
-        });
+        setState(() => remainingSeconds--);
       });
-    }
-    // PAUSE
-    else {
+    } else {
       timer?.cancel();
       setState(() {
         isRunning = false;
@@ -60,7 +52,7 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
     }
   }
 
-  // ↻ RESET TIMER
+  /// ↻ RESET
   void resetTimer() {
     timer?.cancel();
     setState(() {
@@ -70,7 +62,7 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
     });
   }
 
-  // 💾 SAVE TO SUPABASE
+  /// 💾 SAVE TO SUPABASE
   Future<void> saveProgress() async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
@@ -83,9 +75,9 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
 
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Workout Completed 🎉")),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text("Workout Completed 🎉")));
   }
 
   String formatTime(int sec) {
@@ -94,8 +86,7 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
     return "$m:$s";
   }
 
-  double progress() =>
-      1 - (remainingSeconds / totalSeconds);
+  double progress() => 1 - (remainingSeconds / totalSeconds);
 
   @override
   void dispose() {
@@ -105,25 +96,33 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
 
   @override
   Widget build(BuildContext context) {
-    const Color bg = Color(0xFF1E2328);
-    const Color yellow = Color(0xFFF5C518);
+    const bg = Color(0xFF1E2328);
+    const yellow = Color(0xFFF5C518);
 
     return Scaffold(
       backgroundColor: bg,
+
+      /// 🔙 BACK ARROW (LEFT)
       appBar: AppBar(
         backgroundColor: bg,
         elevation: 0,
-        leading: const BackButton(color: Colors.white),
-        title: Text(widget.workout.title),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          widget.workout.title,
+          style: const TextStyle(color: Colors.white),
+        ),
       ),
+
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-
             const SizedBox(height: 20),
 
-            /// ⏱ TIMER CIRCLE
+            /// ⏱ TIMER
             Stack(
               alignment: Alignment.center,
               children: [
@@ -159,7 +158,7 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
 
             const SizedBox(height: 30),
 
-            /// INFO CARDS
+            /// INFO
             Row(
               children: [
                 _info("Duration", "${widget.workout.duration} min"),
@@ -170,7 +169,7 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
 
             const SizedBox(height: 30),
 
-            /// ▶ START / ⏸ PAUSE / ▶ RESUME BUTTON
+            /// CONTROLS
             Row(
               children: [
                 Expanded(
@@ -188,8 +187,8 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
                         isRunning
                             ? "PAUSE"
                             : isPaused
-                                ? "RESUME"
-                                : "START",
+                            ? "RESUME"
+                            : "START",
                         style: const TextStyle(
                           color: Colors.black,
                           fontWeight: FontWeight.bold,
@@ -200,8 +199,6 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
                   ),
                 ),
                 const SizedBox(width: 12),
-
-                /// RESET BUTTON
                 IconButton(
                   icon: const Icon(Icons.refresh, color: Colors.white),
                   onPressed: resetTimer,
@@ -225,18 +222,27 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
                   Text(
                     "💪 Tips",
                     style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold),
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   SizedBox(height: 8),
-                  Text("• Keep your form correct",
-                      style: TextStyle(color: Colors.white70)),
-                  Text("• Breathe steadily throughout",
-                      style: TextStyle(color: Colors.white70)),
-                  Text("• Take breaks if needed",
-                      style: TextStyle(color: Colors.white70)),
-                  Text("• Stay hydrated",
-                      style: TextStyle(color: Colors.white70)),
+                  Text(
+                    "• Keep your form correct",
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                  Text(
+                    "• Breathe steadily",
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                  Text(
+                    "• Take breaks if needed",
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                  Text(
+                    "• Stay hydrated",
+                    style: TextStyle(color: Colors.white70),
+                  ),
                 ],
               ),
             ),
@@ -272,4 +278,3 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
     );
   }
 }
-

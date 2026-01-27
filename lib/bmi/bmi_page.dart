@@ -4,7 +4,7 @@ import '../goals/main_goal_page.dart';
 
 class BmiPage extends StatelessWidget {
   final String gender;
-  final double weight; // kg
+  final double weight; // kg (up to 200)
   final double height; // cm
 
   const BmiPage({
@@ -18,76 +18,85 @@ class BmiPage extends StatelessWidget {
 
   String get bmiStatus {
     if (bmi < 18.5) return "Underweight";
-    if (bmi < 25) return "Normal Weight";
+    if (bmi < 25) return "Normal";
     if (bmi < 30) return "Overweight";
     return "Obese";
   }
 
+  int get activeIndex {
+    if (bmi < 18.5) return 0;
+    if (bmi < 25) return 1;
+    if (bmi < 30) return 2;
+    return 3;
+  }
+
   @override
   Widget build(BuildContext context) {
-    const Color bgColor = Color(0xFF1E2328);
-    const Color yellow = Color(0xFFF5C518);
-    const Color cardColor = Color(0xFF2A2F35);
+    const bgColor = Color(0xFF1E2328);
+    const yellow = Color(0xFFF5C518);
+    const cardColor = Color(0xFF2A2F35);
 
     return Scaffold(
       backgroundColor: bgColor,
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              /// TITLE
-              const Text(
-                'BMI Result',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
+              /// 🔙 HEADER
+              Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                  const Expanded(
+                    child: Center(
+                      child: Text(
+                        "BMI Result",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 48),
+                ],
               ),
 
               const SizedBox(height: 30),
 
               /// BMI CIRCLE
               Container(
-                height: 180,
-                width: 180,
-                decoration: BoxDecoration(
+                height: 170,
+                width: 170,
+                decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: const LinearGradient(
+                  gradient: LinearGradient(
                     colors: [Color(0xFFF7D046), Color(0xFFF5C518)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.3),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
                 ),
-                child: Center(
-                  child: Text(
-                    bmi.toStringAsFixed(1),
-                    style: const TextStyle(
-                      fontSize: 42,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
+                alignment: Alignment.center,
+                child: Text(
+                  bmi.toStringAsFixed(1),
+                  style: const TextStyle(
+                    fontSize: 40,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
                   ),
                 ),
               ),
 
               const SizedBox(height: 12),
 
-              /// STATUS
               Text(
                 bmiStatus,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
 
@@ -103,7 +112,10 @@ class BmiPage extends StatelessWidget {
                 child: Column(
                   children: [
                     _infoRow("Gender", gender),
-                    _infoRow("Weight", "${weight.toInt()} kg"),
+                    _infoRow(
+                      "Weight",
+                      "${weight.toInt()} kg / ${(weight * 2.205).toInt()} lb",
+                    ),
                     _infoRow("Height", "${height.toInt()} cm"),
                   ],
                 ),
@@ -119,30 +131,30 @@ class BmiPage extends StatelessWidget {
                     "BMI Range",
                     style: TextStyle(color: Colors.white),
                   ),
-                  const SizedBox(height: 12),
-
+                  const SizedBox(height: 14),
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      final barWidth = constraints.maxWidth;
-                      final indicatorX =
-                          _bmiIndicatorX(bmi, barWidth);
-
+                      final indicatorX = _bmiIndicatorX(
+                        activeIndex,
+                        constraints.maxWidth,
+                      );
                       return Stack(
+                        clipBehavior: Clip.none,
                         children: [
                           Row(
                             children: const [
-                              _ScaleBar(Colors.red),
-                              _ScaleBar(Colors.blue),
-                              _ScaleBar(Colors.orange),
-                              _ScaleBar(Colors.purple),
+                              _ScaleBar(color: Colors.red),
+                              _ScaleBar(color: Colors.green),
+                              _ScaleBar(color: Colors.orange),
+                              _ScaleBar(color: Colors.purple),
                             ],
                           ),
                           Positioned(
                             left: indicatorX,
-                            top: -6,
+                            top: -8,
                             child: Container(
                               width: 4,
-                              height: 20,
+                              height: 24,
                               decoration: BoxDecoration(
                                 color: yellow,
                                 borderRadius: BorderRadius.circular(4),
@@ -153,12 +165,26 @@ class BmiPage extends StatelessWidget {
                       );
                     },
                   ),
+
+                  const SizedBox(height: 16),
+
+                  /// LEGEND
+                  const Legend(color: Colors.red, text: "Underweight (<18.5)"),
+                  const Legend(
+                    color: Colors.green,
+                    text: "Normal (18.5 – 24.9)",
+                  ),
+                  const Legend(
+                    color: Colors.orange,
+                    text: "Overweight (25 – 29.9)",
+                  ),
+                  const Legend(color: Colors.purple, text: "Obese (30+)"),
                 ],
               ),
 
-              const Spacer(),
+              const SizedBox(height: 36),
 
-              /// ✅ NEXT BUTTON (SUPABASE SAVE)
+              /// NEXT BUTTON
               SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -172,50 +198,35 @@ class BmiPage extends StatelessWidget {
                   onPressed: () async {
                     final supabase = Supabase.instance.client;
                     final user = supabase.auth.currentUser;
+                    if (user == null) return;
 
-                    if (user == null) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("User not logged in"),
+                    await supabase
+                        .from('user_profile')
+                        .update({
+                          'gender': gender,
+                          'weight': weight.round(),
+                          'height': height.round(),
+                        })
+                        .eq('id', user.id);
+
+                    if (!context.mounted) return;
+
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => MainGoalPage(
+                          gender: gender,
+                          weight: weight,
+                          height: height,
+                          bmi: bmi,
                         ),
-                      );
-                      return;
-                    }
-
-                    try {
-                      /// ✅ SAVE DATA TO user_profile
-                      await supabase.from('user_profile').update({
-                        'gender': gender,
-                        'weight': weight.round(),
-                        'height': height.round(),
-                      }).eq('id', user.id);
-
-                      if (!context.mounted) return;
-
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => MainGoalPage(
-                            gender: gender,
-                            weight: weight,
-                            height: height,
-                            bmi: bmi,
-                          ),
-                        ),
-                      );
-                    } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text("Failed to save data: $e"),
-                        ),
-                      );
-                    }
+                      ),
+                    );
                   },
                   child: const Text(
-                    'NEXT',
+                    "NEXT",
                     style: TextStyle(
                       color: Colors.black,
-                      fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -228,7 +239,6 @@ class BmiPage extends StatelessWidget {
     );
   }
 
-  /// INFO ROW
   static Widget _infoRow(String title, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -242,18 +252,16 @@ class BmiPage extends StatelessWidget {
     );
   }
 
-  /// BMI INDICATOR POSITION
-  static double _bmiIndicatorX(double bmi, double width) {
-    final value = bmi.clamp(0, 40);
-    final percent = value / 40;
-    return (width * percent) - 2;
+  /// ⭐ CENTERED INDICATOR FIX
+  static double _bmiIndicatorX(int index, double width) {
+    final segmentWidth = width / 4;
+    return (segmentWidth * index) + (segmentWidth / 2) - 2;
   }
 }
 
-/// SCALE BAR
 class _ScaleBar extends StatelessWidget {
   final Color color;
-  const _ScaleBar(this.color);
+  const _ScaleBar({required this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -265,6 +273,33 @@ class _ScaleBar extends StatelessWidget {
           color: color,
           borderRadius: BorderRadius.circular(10),
         ),
+      ),
+    );
+  }
+}
+
+class Legend extends StatelessWidget {
+  final Color color;
+  final String text;
+  const Legend({required this.color, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Container(
+            width: 14,
+            height: 6,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(text, style: const TextStyle(color: Colors.white54)),
+        ],
       ),
     );
   }

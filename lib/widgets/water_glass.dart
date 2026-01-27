@@ -32,17 +32,20 @@ class _WaterGlassState extends State<WaterGlass>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        return CustomPaint(
-          size: const Size(160, 220),
-          painter: _WaterPainter(
-            progress: widget.level,
-            wavePhase: _controller.value,
-          ),
-        );
-      },
+    return SizedBox(
+      width: 160,
+      height: 220,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          return CustomPaint(
+            painter: _WaterPainter(
+              progress: widget.level,
+              wavePhase: _controller.value,
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -51,10 +54,7 @@ class _WaterPainter extends CustomPainter {
   final double progress;
   final double wavePhase;
 
-  _WaterPainter({
-    required this.progress,
-    required this.wavePhase,
-  });
+  _WaterPainter({required this.progress, required this.wavePhase});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -73,9 +73,9 @@ class _WaterPainter extends CustomPainter {
     path.lineTo(0, waterTop);
 
     for (double x = 0; x <= size.width; x++) {
-      final y = waterTop +
-          sin((x / waveLength * 2 * pi) + (wavePhase * 2 * pi)) *
-              waveHeight;
+      final y =
+          waterTop +
+          sin((x / waveLength * 2 * pi) + (wavePhase * 2 * pi)) * waveHeight;
       path.lineTo(x, y);
     }
 
@@ -94,7 +94,7 @@ class _WaterPainter extends CustomPainter {
     canvas.drawPath(path, paint);
     canvas.restore();
 
-    // Glass outline (for testing)
+    // Glass outline
     final outline = Paint()
       ..color = Colors.white.withOpacity(0.35)
       ..style = PaintingStyle.stroke

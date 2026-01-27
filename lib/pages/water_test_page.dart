@@ -14,16 +14,14 @@ class _WaterTestPageState extends State<WaterTestPage> {
 
   @override
   Widget build(BuildContext context) {
-    final double level = waterMl / target;
+    // ✅ Make sure level is double and clamped 0-1
+    final double level = (waterMl / target).clamp(0.0, 1.0).toDouble();
 
     return Scaffold(
       backgroundColor: const Color(0xFF1F2A30),
       appBar: AppBar(
         backgroundColor: const Color(0xFF1F2A30),
-        title: const Text(
-          "Water Test",
-          style: TextStyle(color: Colors.amber),
-        ),
+        title: const Text("Water Test", style: TextStyle(color: Colors.amber)),
         iconTheme: const IconThemeData(color: Colors.amber),
       ),
       body: Center(
@@ -35,8 +33,7 @@ class _WaterTestPageState extends State<WaterTestPage> {
               alignment: Alignment.center,
               children: [
                 // Animated water
-                WaterGlass(level: level),
-
+                WaterGlass(level: level), // ✅ works now
                 // Glass image overlay
                 Image.asset(
                   "assets/images/glass.png",
@@ -51,10 +48,7 @@ class _WaterTestPageState extends State<WaterTestPage> {
             /// WATER TEXT
             Text(
               "$waterMl / $target ml",
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-              ),
+              style: const TextStyle(color: Colors.white, fontSize: 18),
             ),
 
             const SizedBox(height: 16),
@@ -88,4 +82,3 @@ class _WaterTestPageState extends State<WaterTestPage> {
     );
   }
 }
-

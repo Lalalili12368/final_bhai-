@@ -23,15 +23,16 @@ class _ProgressPageState extends State<ProgressPage> {
   void initState() {
     super.initState();
     userId = Supabase.instance.client.auth.currentUser!.id;
-    progressFuture =
-        ProgressService().getProgressForDate(userId, selectedDate);
+    progressFuture = ProgressService().getProgressForDate(userId, selectedDate);
   }
 
   void _changeDate(DateTime date) {
     setState(() {
       selectedDate = date;
-      progressFuture =
-          ProgressService().getProgressForDate(userId, selectedDate);
+      progressFuture = ProgressService().getProgressForDate(
+        userId,
+        selectedDate,
+      );
     });
   }
 
@@ -39,23 +40,28 @@ class _ProgressPageState extends State<ProgressPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF1F2A30),
+
+      // ✅ BACK ARROW ADDED
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF1F2A30),
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.amber),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          "Progress",
+          style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold),
+        ),
+        centerTitle: true,
+      ),
+
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "Progress",
-                style: TextStyle(
-                  color: Colors.amber,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -64,8 +70,7 @@ class _ProgressPageState extends State<ProgressPage> {
                     style: const TextStyle(color: Colors.white),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.calendar_month,
-                        color: Colors.amber),
+                    icon: const Icon(Icons.calendar_month, color: Colors.amber),
                     onPressed: () async {
                       final picked = await showDatePicker(
                         context: context,
@@ -97,7 +102,6 @@ class _ProgressPageState extends State<ProgressPage> {
                     crossAxisSpacing: 14,
                     mainAxisSpacing: 14,
                     children: [
-
                       /// CALORIES
                       _progressCard(
                         title: "Calories",
@@ -112,7 +116,7 @@ class _ProgressPageState extends State<ProgressPage> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => const StepPage(),
+                              builder: (_) => StepPage(date: selectedDate),
                             ),
                           );
                         },
@@ -130,7 +134,8 @@ class _ProgressPageState extends State<ProgressPage> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => const WaterPage(),
+                              builder: (_) =>
+                                  WaterPage(selectedDate: selectedDate),
                             ),
                           );
                         },
@@ -167,15 +172,11 @@ class _ProgressPageState extends State<ProgressPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
           const Spacer(),
           Text(
             value,
-            style: const TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
           ),
           Text(unit),
         ],
@@ -183,4 +184,3 @@ class _ProgressPageState extends State<ProgressPage> {
     );
   }
 }
-

@@ -16,8 +16,8 @@ class _WeightPageState extends State<WeightPage> {
   final Color bg = const Color(0xFF1E2328);
   final Color yellow = const Color(0xFFF5C518);
 
-  double get min => isKg ? 40 : 88;
-  double get max => isKg ? 120 : 264;
+  double get min => isKg ? 30 : 66;
+  double get max => isKg ? 200 : 440;
 
   void switchUnit(bool toKg) {
     setState(() {
@@ -39,8 +39,16 @@ class _WeightPageState extends State<WeightPage> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              /// BACK ARROW
+              Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+
               const Spacer(),
 
               const Text(
@@ -54,7 +62,6 @@ class _WeightPageState extends State<WeightPage> {
 
               const SizedBox(height: 16),
 
-              /// UNIT SWITCH
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -66,7 +73,6 @@ class _WeightPageState extends State<WeightPage> {
 
               const SizedBox(height: 32),
 
-              /// VALUE
               Text(
                 "${weight.round()} ${isKg ? "kg" : "lbs"}",
                 style: TextStyle(
@@ -76,29 +82,17 @@ class _WeightPageState extends State<WeightPage> {
                 ),
               ),
 
-              const SizedBox(height: 24),
-
-              /// SLIDER
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: yellow,
-                  inactiveTrackColor: Colors.white24,
-                  thumbColor: yellow,
-                  trackHeight: 4,
-                ),
-                child: Slider(
-                  value: weight,
-                  min: min,
-                  max: max,
-                  onChanged: (v) {
-                    setState(() => weight = v);
-                  },
-                ),
+              Slider(
+                value: weight,
+                min: min,
+                max: max,
+                activeColor: yellow,
+                inactiveColor: Colors.white24,
+                onChanged: (v) => setState(() => weight = v),
               ),
 
               const Spacer(),
 
-              /// NEXT BUTTON
               SizedBox(
                 width: double.infinity,
                 height: 54,
@@ -113,10 +107,8 @@ class _WeightPageState extends State<WeightPage> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => HeightPage(
-                          gender: widget.gender,
-                          weight: weight,
-                        ),
+                        builder: (_) =>
+                            HeightPage(gender: widget.gender, weight: weight),
                       ),
                     );
                   },

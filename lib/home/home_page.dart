@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import '../progress/progress_page.dart';
- // Import the Progress Page
 import '../services/workout_service.dart';
 import '../models/workout.dart';
 import '../category/category_page.dart';
-import '../daily challenge/workout_detail_page.dart'; 
+import '../daily challenge/workout_detail_page.dart';
 
 class HomePage extends StatelessWidget {
   HomePage({super.key});
@@ -17,14 +16,12 @@ class HomePage extends StatelessWidget {
 
       Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => WorkoutDetailPage(workout: workout),
-        ),
+        MaterialPageRoute(builder: (_) => WorkoutDetailPage(workout: workout)),
       );
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Workout not found")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Workout not found")));
     }
   }
 
@@ -41,10 +38,9 @@ class HomePage extends StatelessWidget {
         backgroundColor: yellow,
         selectedItemColor: Colors.black,
         unselectedItemColor: Colors.black54,
-        currentIndex: 0,  // Set initial index for the selected item
+        currentIndex: 0,
         onTap: (index) {
           if (index == 1) {
-            // When the Progress icon is clicked, navigate to ProgressPage
             Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => ProgressPage()),
@@ -53,7 +49,7 @@ class HomePage extends StatelessWidget {
         },
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: ""),
-          BottomNavigationBarItem(icon: Icon(Icons.show_chart), label: ""),  // Progress Icon
+          BottomNavigationBarItem(icon: Icon(Icons.show_chart), label: ""),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: ""),
         ],
       ),
@@ -64,8 +60,7 @@ class HomePage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
-              // GREETING
+              /// GREETING
               const Text(
                 "Hello!\nGood Morning 👋",
                 style: TextStyle(
@@ -77,7 +72,7 @@ class HomePage extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              // DAILY CHALLENGES
+              /// DAILY CHALLENGES
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
@@ -125,9 +120,7 @@ class HomePage extends StatelessWidget {
                           ),
                           Icon(Icons.timer, size: 16),
                           SizedBox(width: 4),
-                          Text("20 min", style: TextStyle(fontSize: 12)),
-                          SizedBox(width: 12),
-                          Icon(Icons.play_circle_fill),
+                          Text("40 min", style: TextStyle(fontSize: 12)),
                         ],
                       ),
                     ),
@@ -137,7 +130,7 @@ class HomePage extends StatelessWidget {
 
               const SizedBox(height: 30),
 
-              // CHALLENGES
+              /// CHALLENGES
               const Text(
                 "Challenges",
                 style: TextStyle(
@@ -170,7 +163,7 @@ class HomePage extends StatelessWidget {
               _challengeTile(
                 cardDark,
                 "Plank",
-                "15 min",
+                "5 min", // ✅ FIXED
                 "1 exercise",
                 () => openWorkout(context, "Plank"),
               ),
@@ -185,7 +178,7 @@ class HomePage extends StatelessWidget {
 
               const SizedBox(height: 30),
 
-              // CATEGORY
+              /// CATEGORY
               const Text(
                 "Category",
                 style: TextStyle(
@@ -200,9 +193,18 @@ class HomePage extends StatelessWidget {
               const Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _CategoryItem(title: "Strengthen", img: "assets/images/strength.png"),
-                  _CategoryItem(title: "Cardio", img: "assets/images/cardio.png"),
-                  _CategoryItem(title: "Stretch", img: "assets/images/stretch.png"),
+                  _CategoryItem(
+                    title: "Strengthen",
+                    img: "assets/images/strength.png",
+                  ),
+                  _CategoryItem(
+                    title: "Cardio",
+                    img: "assets/images/cardio.png",
+                  ),
+                  _CategoryItem(
+                    title: "Stretch",
+                    img: "assets/images/stretch.png",
+                  ),
                 ],
               ),
             ],
@@ -212,11 +214,7 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  static Widget _challengeImage(
-    String title,
-    String img,
-    VoidCallback onTap,
-  ) {
+  static Widget _challengeImage(String title, String img, VoidCallback onTap) {
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -308,9 +306,7 @@ class _CategoryItem extends StatelessWidget {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => CategoryPage(title: title),
-          ),
+          MaterialPageRoute(builder: (_) => CategoryPage(title: title)),
         );
       },
       child: Column(
@@ -320,19 +316,13 @@ class _CategoryItem extends StatelessWidget {
             width: 54,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              image: DecorationImage(
-                image: AssetImage(img),
-                fit: BoxFit.cover,
-              ),
+              image: DecorationImage(image: AssetImage(img), fit: BoxFit.cover),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             title,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
           ),
         ],
       ),
