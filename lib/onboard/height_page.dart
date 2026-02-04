@@ -12,22 +12,20 @@ class HeightPage extends StatefulWidget {
 }
 
 class _HeightPageState extends State<HeightPage> {
-  double height = 170;
-  bool isCm = true;
-
-  final Color bgColor = const Color(0xFF1E2328);
-  final Color yellow = const Color(0xFFF5C518);
+  // 1. SIMPLE VARIABLES
+  double heightValue = 170.0; // The default height
+  bool isCmSelected = true; // Toggle for CM or FT
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: const Color(0xFF1E2328),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24.0),
           child: Column(
             children: [
-              /// BACK ARROW → WEIGHT PAGE
+              // BACK BUTTON
               Align(
                 alignment: Alignment.centerLeft,
                 child: IconButton(
@@ -36,58 +34,82 @@ class _HeightPageState extends State<HeightPage> {
                 ),
               ),
 
-              const Spacer(),
-
+              const SizedBox(height: 40),
               const Text(
                 "What's your height?",
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 22,
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 30),
 
+              // 2. UNIT SWITCHER (CM / FT)
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _unitButton('Ft', !isCm),
+                  // CM Button
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isCmSelected
+                          ? const Color(0xFFF5C518)
+                          : Colors.grey[800],
+                    ),
+                    onPressed: () => setState(() => isCmSelected = true),
+                    child: const Text("Cm"),
+                  ),
                   const SizedBox(width: 10),
-                  _unitButton('Cm', isCm),
+                  // FT Button
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: !isCmSelected
+                          ? const Color(0xFFF5C518)
+                          : Colors.grey[800],
+                    ),
+                    onPressed: () => setState(() => isCmSelected = false),
+                    child: const Text("Ft"),
+                  ),
                 ],
               ),
 
-              const SizedBox(height: 40),
+              const Spacer(),
 
+              // 3. HEIGHT DISPLAY
               Text(
-                isCm
-                    ? '${height.toInt()} cm'
-                    : '${(height / 30.48).toStringAsFixed(1)} ft',
-                style: TextStyle(
-                  color: yellow,
-                  fontSize: 36,
+                isCmSelected
+                    ? "${heightValue.toInt()} cm"
+                    : "${(heightValue / 30.48).toStringAsFixed(1)} ft",
+                style: const TextStyle(
+                  color: Color(0xFFF5C518),
+                  fontSize: 48,
                   fontWeight: FontWeight.bold,
                 ),
               ),
 
+              // 4. THE SLIDER
               Slider(
-                value: height,
-                min: 120,
-                max: 220,
-                activeColor: yellow,
-                inactiveColor: Colors.grey,
-                onChanged: (v) => setState(() => height = v),
+                value: heightValue,
+                min: 100.0,
+                max: 250.0,
+                activeColor: const Color(0xFFF5C518),
+                onChanged: (value) {
+                  setState(() {
+                    heightValue = value; // Update the height as you slide
+                  });
+                },
               ),
 
-              const SizedBox(height: 40),
+              const Spacer(),
 
+              // 5. NAVIGATE TO BMI PAGE
               SizedBox(
                 width: double.infinity,
-                height: 52,
+                height: 55,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: yellow,
+                    backgroundColor: const Color(0xFFF5C518),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),
@@ -96,19 +118,18 @@ class _HeightPageState extends State<HeightPage> {
                     Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => BmiPage(
+                        builder: (context) => BmiPage(
                           gender: widget.gender,
                           weight: widget.weight,
-                          height: height,
+                          height: heightValue,
                         ),
                       ),
                     );
                   },
                   child: const Text(
-                    'CALCULATE BMI →',
+                    "CALCULATE BMI →",
                     style: TextStyle(
                       color: Colors.black,
-                      fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -118,17 +139,6 @@ class _HeightPageState extends State<HeightPage> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _unitButton(String text, bool selected) {
-    return ElevatedButton(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: selected ? yellow : Colors.grey.shade800,
-        foregroundColor: Colors.black,
-      ),
-      onPressed: () => setState(() => isCm = text == 'Cm'),
-      child: Text(text),
     );
   }
 }

@@ -1,148 +1,298 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../auth/login_page.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF1E2328),
-      body: SafeArea(
-        child: Column(
-          children: [
-            const SizedBox(height: 20),
+  State<ProfilePage> createState() => _ProfilePageState();
+}
 
-            // ===== TITLE =====
+class _ProfilePageState extends State<ProfilePage> {
+  final supabase = Supabase.instance.client;
+
+  // SIMPLEST STICKER CODE
+  final List<String> stickers = [
+    'https://api.dicebear.com/7.x/avataaars/png?seed=A',
+    'https://api.dicebear.com/7.x/avataaars/png?seed=B',
+    'https://api.dicebear.com/7.x/avataaars/png?seed=C',
+    'https://api.dicebear.com/7.x/avataaars/png?seed=D',
+  ];
+
+  String selectedSticker = 'https://api.dicebear.com/7.x/avataaars/png?seed=A';
+
+  Future<void> handleLogout() async {
+    await supabase.auth.signOut();
+    if (mounted) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginPage()),
+        (route) => false,
+      );
+    }
+  }
+
+  String getUserName() {
+    final email = supabase.auth.currentUser?.email ?? "User";
+    return email.split('@')[0].toUpperCase();
+  }
+
+  // DIALOG FOR PERSONAL INFO
+  void showPersonalInfo() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF2A2F35),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+      ),
+      builder: (context) => Padding(
+        padding: const EdgeInsets.all(30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
             const Text(
-              "Profile",
+              "Personal Info",
               style: TextStyle(
-                color: Color(0xFFF4B740),
-                fontSize: 22,
+                color: Color(0xFFF5C518),
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
             ),
-
             const SizedBox(height: 20),
-
-            // ===== AVATAR =====
-            CircleAvatar(
-              radius: 45,
-              backgroundColor: Colors.grey.shade300,
-              child: const Icon(Icons.person, size: 50, color: Colors.black),
-            ),
-
-            const SizedBox(height: 12),
-
-            // ===== NAME =====
-            const Text(
-              "Dharitree",
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-
-            const SizedBox(height: 4),
-
-            // ===== EMAIL =====
-            const Text(
-              "Dharitree11@gmail.com",
-              style: TextStyle(color: Colors.grey, fontSize: 14),
-            ),
-
-            const SizedBox(height: 30),
-
-            // ===== MENU CARD =====
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 20),
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFD8CFCB),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                children: [
-                  _menuItem(
-                    icon: Icons.person_outline,
-                    title: "Personal",
-                    onTap: () {},
-                  ),
-                  _menuItem(
-                    icon: Icons.notifications_none,
-                    title: "Notification",
-                    onTap: () {},
-                  ),
-                  _menuItem(
-                    icon: Icons.settings_outlined,
-                    title: "Settings",
-                    onTap: () {},
-                  ),
-                ],
-              ),
-            ),
-
-            const Spacer(),
-
-            // ===== LOGOUT BUTTON =====
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFF4B740),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () {
-                    // logout logic later
-                  },
-                  child: const Text(
-                    "Log Out",
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 16),
+            _infoRow("Name", getUserName()),
+            _infoRow("Email", supabase.auth.currentUser?.email ?? ""),
+            _infoRow("Status", "Active"),
+            const SizedBox(height: 20),
           ],
         ),
       ),
+    );
+  }
 
-      // ===== BOTTOM NAV PLACEHOLDER =====
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: 2,
-        selectedItemColor: Colors.black,
-        unselectedItemColor: Colors.black54,
-        backgroundColor: const Color(0xFFF4B740),
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: ""),
-          BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: ""),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: ""),
+  // DIALOG FOR SETTINGS (Dark Mode removed)
+  void showSettings() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF2A2F35),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.all(30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                "Settings",
+                style: TextStyle(
+                  color: Color(0xFFF5C518),
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 20),
+              _infoRow("App Version", "1.0.1"),
+              const SizedBox(height: 10),
+              const Text(
+                "Up to date",
+                style: TextStyle(color: Colors.white24, fontSize: 12),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _infoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(color: Colors.white54)),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  // ===== MENU ITEM WIDGET =====
-  Widget _menuItem({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      leading: Icon(icon, color: Colors.black),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-      onTap: onTap,
+  @override
+  Widget build(BuildContext context) {
+    const Color bg = Color(0xFF1E2328);
+    const Color yellow = Color(0xFFF5C518);
+
+    return Scaffold(
+      backgroundColor: bg,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              const SizedBox(height: 40),
+              const Text(
+                "Profile",
+                style: TextStyle(
+                  color: yellow,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 30),
+
+              // GLOWING PROFILE PICTURE
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 130,
+                    height: 130,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: yellow.withOpacity(0.1),
+                          blurRadius: 30,
+                          spreadRadius: 5,
+                        ),
+                      ],
+                    ),
+                  ),
+                  CircleAvatar(
+                    radius: 65,
+                    backgroundColor: yellow,
+                    child: CircleAvatar(
+                      radius: 62,
+                      backgroundColor: const Color(0xFF2A2F35),
+                      backgroundImage: NetworkImage(selectedSticker),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 15),
+
+              Text(
+                getUserName(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 30),
+
+              const Text(
+                "Choose your sticker",
+                style: TextStyle(color: Colors.white38, fontSize: 12),
+              ),
+              const SizedBox(height: 15),
+
+              // STICKER SELECTION ROW
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: stickers.map((url) {
+                  bool isSelected = selectedSticker == url;
+                  return GestureDetector(
+                    onTap: () => setState(() => selectedSticker = url),
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 8),
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isSelected ? yellow : Colors.transparent,
+                          width: 2,
+                        ),
+                      ),
+                      child: CircleAvatar(
+                        radius: 28,
+                        backgroundImage: NetworkImage(url),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+
+              const SizedBox(height: 40),
+
+              // MENU OPTIONS
+              _profileMenu(
+                Icons.person_outline,
+                "Personal Info",
+                showPersonalInfo,
+              ),
+              _profileMenu(Icons.settings_outlined, "Settings", showSettings),
+
+              const SizedBox(height: 50),
+
+              // LOGOUT BUTTON
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 40),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 55,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: yellow,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                    ),
+                    onPressed: handleLogout,
+                    child: const Text(
+                      "Log Out",
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 120),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _profileMenu(IconData icon, String title, VoidCallback action) {
+    return GestureDetector(
+      onTap: action,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: const Color(0xFFF5C518)),
+            const SizedBox(width: 20),
+            Text(
+              title,
+              style: const TextStyle(color: Colors.white, fontSize: 16),
+            ),
+            const Spacer(),
+            const Icon(
+              Icons.arrow_forward_ios,
+              color: Colors.white24,
+              size: 14,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

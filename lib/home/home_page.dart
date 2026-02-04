@@ -1,331 +1,194 @@
 import 'package:flutter/material.dart';
-import '../progress/progress_page.dart';
-import '../services/workout_service.dart';
-import '../models/workout.dart';
-import '../category/category_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../daily challenge/workout_detail_page.dart';
+import '../services/workout_service.dart';
+import '../profile/profile_page.dart';
 
-class HomePage extends StatelessWidget {
-  HomePage({super.key});
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
 
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
   final WorkoutService service = WorkoutService();
+  String userGoal = "Keep Fit";
+  int _selectedIndex = 0;
 
-  Future<void> openWorkout(BuildContext context, String title) async {
-    try {
-      final workout = await WorkoutService().getWorkoutByTitle(title);
+  @override
+  void initState() {
+    super.initState();
+    _loadUserGoal();
+  }
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => WorkoutDetailPage(workout: workout)),
-      );
-    } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("Workout not found")));
+  Future<void> _loadUserGoal() async {
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) return;
+
+    final data = await Supabase.instance.client
+        .from('user_profile')
+        .select('goal')
+        .eq('id', user.id)
+        .maybeSingle();
+
+    if (mounted && data != null) {
+      setState(() {
+        userGoal = data['goal'] ?? "Keep Fit";
+      });
     }
+  }
+
+  Future<void> openWorkout(String title) async {
+    final workout = await service.getWorkoutByTitle(title);
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => WorkoutDetailPage(workout: workout)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     const Color bg = Color(0xFF1E2328);
     const Color yellow = Color(0xFFF5C518);
-    const Color cardDark = Color(0xFF2A2F35);
+
+    final List<Widget> pages = [_buildHomeUI(yellow), const ProfilePage()];
 
     return Scaffold(
       backgroundColor: bg,
-
+      body: pages[_selectedIndex],
       bottomNavigationBar: BottomNavigationBar(
-        backgroundColor: yellow,
-        selectedItemColor: Colors.black,
-        unselectedItemColor: Colors.black54,
-        currentIndex: 0,
+        backgroundColor: bg,
+        type: BottomNavigationBarType.fixed, // Added to prevent shifting
+        selectedItemColor: yellow,
+        unselectedItemColor: Colors.white54,
+        currentIndex: _selectedIndex,
         onTap: (index) {
-          if (index == 1) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => ProgressPage()),
-            );
-          }
+          setState(() {
+            _selectedIndex = index;
+          });
         },
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: ""),
-          BottomNavigationBarItem(icon: Icon(Icons.show_chart), label: ""),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: ""),
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
         ],
       ),
-
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              /// GREETING
-              const Text(
-                "Hello!\nGood Morning 👋",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              /// DAILY CHALLENGES
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: yellow,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            "Daily\nChallenges",
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
-                            ),
-                          ),
-                        ),
-                        Image.asset("assets/images/daily.png", height: 90),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              "Take the challenges",
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: Colors.black,
-                              ),
-                            ),
-                          ),
-                          Icon(Icons.timer, size: 16),
-                          SizedBox(width: 4),
-                          Text("40 min", style: TextStyle(fontSize: 12)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 30),
-
-              /// CHALLENGES
-              const Text(
-                "Challenges",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              Row(
-                children: [
-                  _challengeImage(
-                    "Squats",
-                    "assets/images/Squat.jpg",
-                    () => openWorkout(context, "Squats"),
-                  ),
-                  const SizedBox(width: 12),
-                  _challengeImage(
-                    "Push Up",
-                    "assets/images/push up.jpg",
-                    () => openWorkout(context, "Push Up"),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 16),
-
-              _challengeTile(
-                cardDark,
-                "Plank",
-                "5 min", // ✅ FIXED
-                "1 exercise",
-                () => openWorkout(context, "Plank"),
-              ),
-              const SizedBox(height: 10),
-              _challengeTile(
-                cardDark,
-                "Lunges",
-                "20 min",
-                "1 exercise",
-                () => openWorkout(context, "Lunges"),
-              ),
-
-              const SizedBox(height: 30),
-
-              /// CATEGORY
-              const Text(
-                "Category",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _CategoryItem(
-                    title: "Strengthen",
-                    img: "assets/images/strength.png",
-                  ),
-                  _CategoryItem(
-                    title: "Cardio",
-                    img: "assets/images/cardio.png",
-                  ),
-                  _CategoryItem(
-                    title: "Stretch",
-                    img: "assets/images/stretch.png",
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
-  static Widget _challengeImage(String title, String img, VoidCallback onTap) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          height: 120,
-          alignment: Alignment.bottomLeft,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            image: DecorationImage(
-              image: AssetImage(img),
-              fit: BoxFit.cover,
-              colorFilter: ColorFilter.mode(
-                Colors.black.withOpacity(0.3),
-                BlendMode.darken,
-              ),
-            ),
-          ),
-          child: Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  static Widget _challengeTile(
-    Color bg,
-    String title,
-    String time,
-    String ex,
-    VoidCallback onTap,
-  ) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
+  Widget _buildHomeUI(Color yellow) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            const Text(
+              "Hello!\nGood Morning 👋",
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 25),
+
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: yellow,
+                borderRadius: BorderRadius.circular(25),
+              ),
+              child: Row(
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
+                  const Expanded(
+                    child: Text(
+                      "Daily\nChallenges",
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    "$time • $ex",
-                    style: const TextStyle(color: Colors.white54),
+                  Image.asset(
+                    "assets/images/daily.png",
+                    height: 80,
+                    errorBuilder: (c, e, s) =>
+                        const Icon(Icons.fitness_center, size: 80),
                   ),
                 ],
               ),
             ),
-            const Icon(
-              Icons.arrow_forward_ios,
-              color: Colors.white54,
-              size: 16,
+
+            const SizedBox(height: 30),
+            const Text(
+              "Quick Challenges",
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
+            const SizedBox(height: 15),
+
+            Row(
+              children: [
+                _buildQuickBox("Squats", yellow),
+                const SizedBox(width: 15),
+                _buildQuickBox("Push Up", yellow),
+              ],
+            ),
+
+            const SizedBox(height: 30),
+            Text(
+              "Because you want to: $userGoal",
+              style: const TextStyle(
+                color: Color(0xFFF5C518),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 15),
+
+            _buildWorkoutTile("Plank", "15 min • Core focus"),
+            const SizedBox(height: 10),
+            _buildWorkoutTile("Lunges", "20 min • Leg focus"),
+            const SizedBox(
+              height: 40,
+            ), // Added bottom padding to prevent overlap
           ],
         ),
       ),
     );
   }
-}
 
-class _CategoryItem extends StatelessWidget {
-  final String title;
-  final String img;
-
-  const _CategoryItem({required this.title, required this.img});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => CategoryPage(title: title)),
-        );
-      },
-      child: Column(
-        children: [
-          Container(
-            height: 54,
-            width: 54,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              image: DecorationImage(image: AssetImage(img), fit: BoxFit.cover),
-            ),
+  Widget _buildQuickBox(String title, Color yellow) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => openWorkout(title),
+        child: Container(
+          height: 100,
+          decoration: BoxDecoration(
+            color: const Color(0xFF2A2F35),
+            borderRadius: BorderRadius.circular(15),
           ),
-          const SizedBox(height: 6),
-          Text(
-            title,
-            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          child: Center(
+            child: Text(title, style: const TextStyle(color: Colors.white)),
           ),
-        ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildWorkoutTile(String title, String sub) {
+    return ListTile(
+      tileColor: const Color(0xFF2A2F35),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+      title: Text(title, style: const TextStyle(color: Colors.white)),
+      subtitle: Text(sub, style: const TextStyle(color: Colors.white54)),
+      trailing: const Icon(Icons.play_arrow, color: Colors.white),
+      onTap: () => openWorkout(title),
     );
   }
 }

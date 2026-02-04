@@ -18,11 +18,12 @@ class _WorkoutDetailPageState extends State<WorkoutDetailPage> {
   @override
   void initState() {
     super.initState();
-
     _controller =
         VideoPlayerController.asset('assets/videos/${widget.workout.videoFile}')
           ..initialize().then((_) {
-            setState(() => isReady = true);
+            setState(() {
+              isReady = true;
+            });
           });
   }
 
@@ -34,33 +35,30 @@ class _WorkoutDetailPageState extends State<WorkoutDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    const bg = Color(0xFF1E2328);
-    const yellow = Color(0xFFF5C518);
+    // The specific yellow color used across your app
+    const Color yellowTheme = Color(0xFFF5C518);
 
     return Scaffold(
-      backgroundColor: bg,
-
-      /// ✅ BACK ARROW ADDED (LEFT)
+      backgroundColor: const Color(0xFF1E2328),
       appBar: AppBar(
-        backgroundColor: bg,
+        backgroundColor: const Color(0xFF1E2328),
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
+        // THIS MAKES THE BACK ARROW YELLOW
+        iconTheme: const IconThemeData(color: yellowTheme),
+        centerTitle: true,
         title: Text(
           widget.workout.title,
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(
+            color: yellowTheme,
+            fontWeight: FontWeight.bold,
+          ),
         ),
-        centerTitle: false, // keeps title aligned naturally
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            /// 🎥 VIDEO
+            // 1. THE VIDEO BOX
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: isReady
@@ -68,66 +66,52 @@ class _WorkoutDetailPageState extends State<WorkoutDetailPage> {
                       aspectRatio: _controller.value.aspectRatio,
                       child: VideoPlayer(_controller),
                     )
-                  : const SizedBox(
-                      height: 200,
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-            ),
-
-            const SizedBox(height: 8),
-
-            /// ▶ PLAY / PAUSE
-            Center(
-              child: IconButton(
-                iconSize: 42,
-                icon: Icon(
-                  _controller.value.isPlaying
-                      ? Icons.pause_circle
-                      : Icons.play_circle,
-                  color: Colors.white,
-                ),
-                onPressed: () {
-                  setState(() {
-                    _controller.value.isPlaying
-                        ? _controller.pause()
-                        : _controller.play();
-                  });
-                },
-              ),
+                  : const CircularProgressIndicator(color: yellowTheme),
             ),
 
             const SizedBox(height: 20),
 
-            /// TITLE
-            Text(
-              widget.workout.title,
-              style: const TextStyle(
+            // 2. THE PLAY AND PAUSE BUTTON
+            IconButton(
+              iconSize: 60,
+              icon: Icon(
+                _controller.value.isPlaying
+                    ? Icons.pause_circle
+                    : Icons.play_circle,
                 color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
               ),
-            ),
-
-            const SizedBox(height: 10),
-
-            /// INFO
-            Row(
-              children: [
-                _info("Duration", "${widget.workout.duration} min"),
-                _info("Level", widget.workout.level),
-                _info("Calories", "${widget.workout.calories} kcal"),
-              ],
+              onPressed: () {
+                setState(() {
+                  if (_controller.value.isPlaying) {
+                    _controller.pause();
+                  } else {
+                    _controller.play();
+                  }
+                });
+              },
             ),
 
             const SizedBox(height: 30),
 
-            /// 🟡 START WORKOUT
+            // 3. THE INFO ROW (Duration, Level, Calories)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _buildInfoColumn("Duration", "${widget.workout.duration} min"),
+                _buildInfoColumn("Level", widget.workout.level),
+                _buildInfoColumn("Calories", "${widget.workout.calories} kcal"),
+              ],
+            ),
+
+            const SizedBox(height: 50),
+
+            // 4. THE BIG YELLOW START BUTTON
             SizedBox(
               width: double.infinity,
-              height: 52,
+              height: 55,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: yellow,
+                  backgroundColor: yellowTheme,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(30),
                   ),
@@ -136,7 +120,8 @@ class _WorkoutDetailPageState extends State<WorkoutDetailPage> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => WorkoutTimerPage(workout: widget.workout),
+                      builder: (context) =>
+                          WorkoutTimerPage(workout: widget.workout),
                     ),
                   );
                 },
@@ -145,6 +130,7 @@ class _WorkoutDetailPageState extends State<WorkoutDetailPage> {
                   style: TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.bold,
+                    fontSize: 18,
                   ),
                 ),
               ),
@@ -155,29 +141,19 @@ class _WorkoutDetailPageState extends State<WorkoutDetailPage> {
     );
   }
 
-  Widget _info(String t, String v) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: const Color(0xFF2A2F35),
-          borderRadius: BorderRadius.circular(16),
+  // Simple helper to keep the Row code from looking messy
+  Widget _buildInfoColumn(String label, String value) {
+    return Column(
+      children: [
+        Text(label, style: const TextStyle(color: Colors.white54)),
+        Text(
+          value,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
         ),
-        child: Column(
-          children: [
-            Text(t, style: const TextStyle(color: Colors.white54)),
-            const SizedBox(height: 6),
-            Text(
-              v,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 }

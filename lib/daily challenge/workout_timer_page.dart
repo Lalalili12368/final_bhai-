@@ -12,9 +12,9 @@ class WorkoutTimerPage extends StatefulWidget {
 }
 
 class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
+  // --- SIMPLE VARIABLES ---
   late int totalSeconds;
   late int remainingSeconds;
-
   Timer? timer;
   bool isRunning = false;
   bool isPaused = false;
@@ -22,26 +22,32 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
   @override
   void initState() {
     super.initState();
+    // Viva Tip: We turn minutes into seconds here when the page opens
     totalSeconds = widget.workout.duration * 60;
     remainingSeconds = totalSeconds;
   }
 
-  /// ▶ START / ⏸ PAUSE / ▶ RESUME
+  // --- THE CLOCK LOGIC ---
   void startOrPauseTimer() {
-    if (!isRunning) {
+    if (isRunning == false) {
       setState(() {
         isRunning = true;
         isPaused = false;
       });
 
+      // Viva Tip: Timer.periodic runs every 1 second
       timer = Timer.periodic(const Duration(seconds: 1), (t) {
         if (remainingSeconds <= 0) {
           t.cancel();
-          setState(() => isRunning = false);
+          setState(() {
+            isRunning = false;
+          });
           saveProgress();
-          return;
+        } else {
+          setState(() {
+            remainingSeconds = remainingSeconds - 1;
+          });
         }
-        setState(() => remainingSeconds--);
       });
     } else {
       timer?.cancel();
@@ -52,7 +58,7 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
     }
   }
 
-  /// ↻ RESET
+  // --- RESET LOGIC ---
   void resetTimer() {
     timer?.cancel();
     setState(() {
@@ -62,67 +68,58 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
     });
   }
 
-  /// 💾 SAVE TO SUPABASE
+  // --- SAVE TO DATABASE ---
   Future<void> saveProgress() async {
     final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) return;
+    if (user != null) {
+      await Supabase.instance.client.from('daily_progress').insert({
+        'user_id': user.id,
+        'calories': widget.workout.calories,
+        'created_at': DateTime.now().toIso8601String(),
+      });
 
-    await Supabase.instance.client.from('daily_progress').insert({
-      'user_id': user.id,
-      'calories': widget.workout.calories,
-      'created_at': DateTime.now().toIso8601String(),
-    });
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text("Workout Completed 🎉")));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("Workout Completed 🎉")));
+      }
+    }
   }
-
-  String formatTime(int sec) {
-    final m = (sec ~/ 60).toString().padLeft(2, '0');
-    final s = (sec % 60).toString().padLeft(2, '0');
-    return "$m:$s";
-  }
-
-  double progress() => 1 - (remainingSeconds / totalSeconds);
 
   @override
   void dispose() {
-    timer?.cancel();
+    timer?.cancel(); // Viva Tip: Always cancel timers to save phone battery
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    const bg = Color(0xFF1E2328);
-    const yellow = Color(0xFFF5C518);
+    // Our theme color used across the app
+    const Color yellowTheme = Color(0xFFF5C518);
 
     return Scaffold(
-      backgroundColor: bg,
-
-      /// 🔙 BACK ARROW (LEFT)
+      backgroundColor: const Color(0xFF1E2328),
       appBar: AppBar(
-        backgroundColor: bg,
+        backgroundColor: const Color(0xFF1E2328),
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
+        // BACK BUTTON COLOR
+        iconTheme: const IconThemeData(color: yellowTheme),
+        // TITLE COLOR
         title: Text(
           widget.workout.title,
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(
+            color: yellowTheme,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
-
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            const SizedBox(height: 20),
+            const SizedBox(height: 30),
 
-            /// ⏱ TIMER
+            // 1. THE CIRCLE PROGRESS
             Stack(
               alignment: Alignment.center,
               children: [
@@ -130,147 +127,99 @@ class _WorkoutTimerPageState extends State<WorkoutTimerPage> {
                   height: 220,
                   width: 220,
                   child: CircularProgressIndicator(
-                    value: progress(),
+                    // Viva Tip: This calculates the percentage for the circle
+                    value: 1 - (remainingSeconds / totalSeconds),
                     strokeWidth: 12,
                     backgroundColor: Colors.white12,
-                    color: yellow,
+                    color: yellowTheme,
                   ),
                 ),
+                Text(
+                  "${(remainingSeconds ~/ 60).toString().padLeft(2, '0')}:${(remainingSeconds % 60).toString().padLeft(2, '0')}",
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 40,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 40),
+
+            // 2. THE STATS ROW
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
                 Column(
                   children: [
+                    const Text(
+                      "Level",
+                      style: TextStyle(color: Colors.white54),
+                    ),
                     Text(
-                      formatTime(remainingSeconds),
+                      widget.workout.level,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 38,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                  ],
+                ),
+                Column(
+                  children: [
+                    const Text(
+                      "Calories",
+                      style: TextStyle(color: Colors.white54),
+                    ),
                     Text(
-                      "${(progress() * 100).toInt()}% Complete",
-                      style: const TextStyle(color: Colors.white54),
+                      "${widget.workout.calories} kcal",
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ],
                 ),
               ],
             ),
 
-            const SizedBox(height: 30),
+            const SizedBox(height: 50),
 
-            /// INFO
-            Row(
-              children: [
-                _info("Duration", "${widget.workout.duration} min"),
-                _info("Level", widget.workout.level),
-                _info("Calories", "${widget.workout.calories} kcal"),
-              ],
-            ),
-
-            const SizedBox(height: 30),
-
-            /// CONTROLS
+            // 3. THE BUTTONS
             Row(
               children: [
                 Expanded(
                   child: SizedBox(
-                    height: 52,
+                    height: 55,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: yellow,
+                        backgroundColor: yellowTheme,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30),
                         ),
                       ),
                       onPressed: startOrPauseTimer,
                       child: Text(
-                        isRunning
-                            ? "PAUSE"
-                            : isPaused
-                            ? "RESUME"
-                            : "START",
+                        isRunning ? "PAUSE" : (isPaused ? "RESUME" : "START"),
                         style: const TextStyle(
                           color: Colors.black,
                           fontWeight: FontWeight.bold,
-                          fontSize: 16,
                         ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 15),
                 IconButton(
-                  icon: const Icon(Icons.refresh, color: Colors.white),
+                  icon: const Icon(
+                    Icons.refresh,
+                    color: Colors.white,
+                    size: 30,
+                  ),
                   onPressed: resetTimer,
                 ),
               ],
-            ),
-
-            const SizedBox(height: 24),
-
-            /// 💡 TIPS
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFF2A2F35),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "💪 Tips",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    "• Keep your form correct",
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                  Text(
-                    "• Breathe steadily",
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                  Text(
-                    "• Take breaks if needed",
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                  Text(
-                    "• Stay hydrated",
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _info(String title, String value) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: const Color(0xFF2A2F35),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          children: [
-            Text(title, style: const TextStyle(color: Colors.white54)),
-            const SizedBox(height: 6),
-            Text(
-              value,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
             ),
           ],
         ),
